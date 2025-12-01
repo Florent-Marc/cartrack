@@ -1,0 +1,50 @@
+package com.example.myapplication.data;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Représente une voiture avec ses infos générales et son historique.
+ */
+public class Car {
+
+    private final String registration;
+    private final String brand;
+    private final String model;
+    private final String year;
+    private final String technicalControl;
+    private final List<HistoryEntry> history;
+
+    public Car(String registration,
+               String brand,
+               String model,
+               String year,
+               List<HistoryEntry> history) {
+        this.registration = registration;
+        this.brand = brand;
+        this.model = model;
+        this.year = year;
+        this.technicalControl = "/";
+        this.history = history != null ? new ArrayList<>(history) : new ArrayList<>();
+    }
+
+    public String getRegistration() { return registration; }
+    public String getBrand()        { return brand; }
+    public String getModel()        { return model; }
+    public String getYear()         { return year; }
+
+    /** Historique en lecture seule */
+    public List<HistoryEntry> getHistory() {
+        return Collections.unmodifiableList(history);
+    }
+
+    @Override
+    public String toString() {
+        return brand + " " + model + " (" + year + ")";
+    }
+
+    public String getTechnicalControl() {
+        return technicalControl;
+    }
+}

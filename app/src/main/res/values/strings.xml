@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">CarTrack</string>
+    <string name="action_settings">Settings</string>
+    <!-- Strings used for fragments for navigation -->
+    <string name="first_fragment_label">First Fragment</string>
+    <string name="second_fragment_label">Second Fragment</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+
+
+    <string name="model_or_registration">model or registration</string>
+    <string name="find_your_car">Find your car</string>
+    <string name="cartrack">CarTrack</string>
+    <string name="car_history">Car History</string>
+    <string name="online">online\n</string>
+    <string name="offline">offline</string>
+</resources>
