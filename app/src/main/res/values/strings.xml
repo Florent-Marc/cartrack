@@ -14,4 +14,22 @@
     <string name="car_history">Car History</string>
     <string name="online">online\n</string>
     <string name="offline">offline</string>
+    <string name="new_maintenance">Nouvel entretien</string>
+    <string name="add_maintenance">Ajouter un entretien</string>
+    <string name="required_field">Champ obligatoire</string>
+    <string name="maintenance_date_hint">Date (JJ/MM/AAAA)</string>
+    <string name="invalid_maintenance_date">Saisis une date valide au format JJ/MM/AAAA</string>
+    <string name="invalid_mileage">Saisis un kilométrage positif ou nul</string>
+    <string name="edit_vehicle">Modifier le véhicule</string>
+    <string name="save_vehicle">Enregistrer</string>
+    <string name="delete_vehicle">Supprimer le véhicule</string>
+    <string name="confirm_delete_vehicle">Le véhicule et tous ses entretiens seront supprimés.</string>
+    <string name="vehicle_missing">Ce véhicule est introuvable.</string>
+    <string name="unknown_owner">Propriétaire inconnu</string>
+    <string name="database_write_error">Impossible d’enregistrer la modification.</string>
+    <string name="duplicate_plate">Un véhicule utilise déjà cette plaque.</string>
+    <string name="complete_vehicle">Renseigne la marque et le modèle.</string>
+    <string name="invalid_vehicle_year">Saisis une année de véhicule valide.</string>
+    <string name="no_vehicles">Aucun véhicule. Utilise l’onglet d’ajout pour créer ta première fiche.</string>
+    <string name="no_matching_vehicle">Aucun véhicule ne correspond à la recherche.</string>
 </resources>

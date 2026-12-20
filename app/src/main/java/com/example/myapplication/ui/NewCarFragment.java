@@ -1,9 +1,6 @@
 package com.example.myapplication.ui;
 
-import android.app.AlertDialog;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +21,7 @@ import com.example.myapplication.R;
 import com.example.myapplication.data.Car;
 import com.example.myapplication.data.HistoryEntry;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 
@@ -33,7 +31,19 @@ import java.util.List;
 
 public class NewCarFragment extends Fragment {
 
+    private static final String ARG_ID = "car_id";
+    private long carId;
+    private boolean saving;
+    private boolean loaded;
     private CarViewModel carViewModel;
+
+    static NewCarFragment edit(long id) {
+        NewCarFragment fragment = new NewCarFragment();
+        Bundle args = new Bundle();
+        args.putLong(ARG_ID, id);
+        fragment.setArguments(args);
+        return fragment;
+    }
     private HistoryAdapter adapter;
     private final List<HistoryEntry> historyEntries = new ArrayList<>();
 
@@ -62,8 +72,12 @@ public class NewCarFragment extends Fragment {
         adapter = new HistoryAdapter(historyEntries);
         rvHistory.setAdapter(adapter);
 
-        // AppBar (bouton "Créer")
+        carId = getArguments() == null ? 0 : getArguments().getLong(ARG_ID);
+        loaded = carId == 0;
+
+        // AppBar
         MaterialToolbar topAppBar = v.findViewById(R.id.topAppBar);
+        topAppBar.setNavigationOnClickListener(ignored -> closeForm());
         topAppBar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_create) {
                 createCar(etRegistration, ddBrand, etModel, ddYear);
@@ -72,8 +86,33 @@ public class NewCarFragment extends Fragment {
             return false;
         });
 
-        // Bouton "+" pour ajouter une entrée d'historique
-        v.findViewById(R.id.btnAddHistory).setOnClickListener(btn -> showAddHistoryDialog());
+        View addHistory = v.findViewById(R.id.btnAddHistory);
+        addHistory.setOnClickListener(btn -> MaintenanceDialog.show(this, entry -> {
+            historyEntries.add(entry);
+            adapter.notifyItemInserted(historyEntries.size() - 1);
+        }));
+        if (carId != 0) {
+            topAppBar.setTitle(R.string.edit_vehicle);
+            topAppBar.getMenu().findItem(R.id.action_create).setTitle(R.string.save_vehicle);
+            addHistory.setVisibility(View.GONE);
+            rvHistory.setVisibility(View.GONE);
+            carViewModel.getCar(carId).observe(getViewLifecycleOwner(), car -> {
+                if (car == null) {
+                    loaded = false;
+                    topAppBar.getMenu().findItem(R.id.action_create).setEnabled(false);
+                    Toast.makeText(requireContext(), R.string.vehicle_missing, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (loaded) return;
+                if (savedInstanceState == null) {
+                    etRegistration.setText(car.getRegistration());
+                    etModel.setText(car.getModel());
+                    ddBrand.setText(car.getBrand(), false);
+                    ddYear.setText(car.getYear(), false);
+                }
+                loaded = true;
+            });
+        }
 
         // Suggestions marque
         String[] brands = {"Audi", "BMW", "Mercedes", "Renault", "Peugeot", "Volkswagen"};
@@ -83,9 +122,9 @@ public class NewCarFragment extends Fragment {
                 brands
         ));
 
-        // Suggestions année (2025 -> 1990)
+        // Suggestions année
         List<String> years = new ArrayList<>();
-        for (int y = 2025; y >= 1990; y--) years.add(String.valueOf(y));
+        for (int y = Calendar.getInstance().get(Calendar.YEAR); y >= 1990; y--) years.add(String.valueOf(y));
         ddYear.setAdapter(new ArrayAdapter<>(
                 requireContext(),
                 android.R.layout.simple_list_item_1,
@@ -98,105 +137,56 @@ public class NewCarFragment extends Fragment {
                            TextInputEditText etModel,
                            MaterialAutoCompleteTextView ddYear) {
 
+        if (saving || !loaded) return;
+
         String plate = safeText(etRegistration);
         String brand = safeText(ddBrand);
         String model = safeText(etModel);
-        String year  = safeText(ddYear);
+        String year = safeText(ddYear);
 
-        if (plate.isEmpty() || brand.isEmpty() || model.isEmpty() || year.isEmpty()) {
-            Toast.makeText(requireContext(), "Complète tous les champs", Toast.LENGTH_SHORT).show();
+        if (plate.replaceAll("[\\s-]+", "").isEmpty()) {
+            etRegistration.setError(getString(R.string.required_field));
+            return;
+        }
+        if (brand.isEmpty() || model.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.complete_vehicle, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!year.matches("[0-9]{4}") || Integer.parseInt(year) < 1886
+                || Integer.parseInt(year) > Calendar.getInstance().get(Calendar.YEAR) + 1) {
+            ddYear.setError(getString(R.string.invalid_vehicle_year));
             return;
         }
 
-        Car car = new Car(plate, brand, model, year, historyEntries);
-        carViewModel.addCar(car);
+        View screen = getView();
+        saving = true;
+        carViewModel.saveCar(new Car(carId, plate, brand, model, year, historyEntries), result -> {
+            saving = false;
+            if (getView() != screen || !isAdded()) return;
+            if (result == CarViewModel.DUPLICATE) {
+                etRegistration.setError(getString(R.string.duplicate_plate));
+                return;
+            }
+            if (result != CarViewModel.SAVED) {
+                Toast.makeText(requireContext(), result == CarViewModel.MISSING
+                        ? R.string.vehicle_missing : R.string.database_write_error, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            closeForm();
+        });
+    }
 
-        Toast.makeText(requireContext(), "Voiture ajoutée", Toast.LENGTH_SHORT).show();
-        requireActivity().getSupportFragmentManager().popBackStack();
+    private void closeForm() {
+        if (carId == 0) {
+            BottomNavigationView navigation = requireActivity().findViewById(R.id.bottomNav);
+            navigation.setSelectedItemId(R.id.nav_home);
+        } else {
+            getParentFragmentManager().popBackStack();
+        }
     }
 
     private String safeText(EditText et) {
-        return et.getText() != null ? et.getText().toString().trim() : "";
-    }
-
-    private void showAddHistoryDialog() {
-        View dialogView = LayoutInflater.from(requireContext())
-                .inflate(R.layout.dialog_add_history, null, false);
-
-        EditText etTitle       = dialogView.findViewById(R.id.etTitle);
-        EditText etDescription = dialogView.findViewById(R.id.etDescription);
-        EditText etKm          = dialogView.findViewById(R.id.etKm);
-        EditText etDate        = dialogView.findViewById(R.id.etDate);
-
-        // Format JJ/MM/AAAA
-        etDate.addTextChangedListener(new TextWatcher() {
-            private String current = "";
-            private final Calendar cal = Calendar.getInstance();
-
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                if (!s.toString().equals(current)) {
-                    String clean = s.toString().replaceAll("[^\\d]", "");
-                    String cleanC = current.replaceAll("[^\\d]", "");
-
-                    int cl = clean.length();
-                    int sel = cl;
-                    for (int i = 2; i <= cl && i < 6; i += 2) sel++;
-
-                    if (clean.equals(cleanC)) sel--;
-
-                    if (cl < 8) {
-                        String ddmmyyyy = "JJMMAAAA";
-                        clean = clean + ddmmyyyy.substring(cl);
-                    } else {
-                        int day = Integer.parseInt(clean.substring(0, 2));
-                        int mon = Integer.parseInt(clean.substring(2, 4));
-                        int year = Integer.parseInt(clean.substring(4, 8));
-
-                        mon = Math.max(1, Math.min(12, mon));
-                        cal.set(Calendar.MONTH, mon - 1);
-
-                        year = Math.max(1900, Math.min(2100, year));
-                        cal.set(Calendar.YEAR, year);
-
-                        day = Math.min(day, cal.getActualMaximum(Calendar.DATE));
-                        clean = String.format("%02d%02d%04d", day, mon, year);
-                    }
-
-                    clean = String.format("%s/%s/%s",
-                            clean.substring(0, 2),
-                            clean.substring(2, 4),
-                            clean.substring(4, 8));
-
-                    current = clean;
-                    etDate.removeTextChangedListener(this);
-                    etDate.setText(clean);
-                    etDate.setSelection(Math.min(sel, clean.length()));
-                    etDate.addTextChangedListener(this);
-                }
-            }
-        });
-
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Nouvelle entrée")
-                .setView(dialogView)
-                .setPositiveButton("Ajouter", (dialog, which) -> {
-                    String title = safeText(etTitle);
-                    String desc  = safeText(etDescription);
-                    String km    = safeText(etKm);
-                    String date  = safeText(etDate);
-
-                    if (title.isEmpty()) {
-                        Toast.makeText(requireContext(), "Titre obligatoire", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-
-                    historyEntries.add(new HistoryEntry(title, desc, km, date));
-                    adapter.notifyItemInserted(historyEntries.size() - 1);
-                })
-                .setNegativeButton("Annuler", null)
-                .show();
+        return et.getText().toString().trim();
     }
 
     // --- Adapter interne pour la liste d'historique ---

@@ -30,6 +30,6 @@
         android:id="@+id/etDate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="Date"
+        android:hint="@string/maintenance_date_hint"
         android:inputType="date" />
 </LinearLayout>

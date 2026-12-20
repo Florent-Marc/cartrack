@@ -9,6 +9,7 @@ import java.util.List;
  */
 public class Car {
 
+    private final long id;
     private final String registration;
     private final String brand;
     private final String model;
@@ -16,11 +17,12 @@ public class Car {
     private final String technicalControl;
     private final List<HistoryEntry> history;
 
-    public Car(String registration,
+    public Car(long id, String registration,
                String brand,
                String model,
                String year,
                List<HistoryEntry> history) {
+        this.id = id;
         this.registration = registration;
         this.brand = brand;
         this.model = model;
@@ -29,6 +31,7 @@ public class Car {
         this.history = history != null ? new ArrayList<>(history) : new ArrayList<>();
     }
 
+    public long getId() { return id; }
     public String getRegistration() { return registration; }
     public String getBrand()        { return brand; }
     public String getModel()        { return model; }

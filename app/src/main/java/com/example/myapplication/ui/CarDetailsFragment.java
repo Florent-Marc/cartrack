@@ -1,10 +1,12 @@
 package com.example.myapplication.ui;
 
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,25 +17,27 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.myapplication.CarViewModel;
 import com.example.myapplication.R;
-import com.example.myapplication.data.Car;
 import com.example.myapplication.data.HistoryEntry;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class CarDetailsFragment extends Fragment {
 
-    private static final String ARG_PLATE = "arg_plate";
+    private static final String ARG_ID = "car_id";
 
-    public static CarDetailsFragment newInstance(String plate) {
+    public static CarDetailsFragment newInstance(long id) {
         Bundle args = new Bundle();
-        args.putString(ARG_PLATE, plate);
+        args.putLong(ARG_ID, id);
         CarDetailsFragment f = new CarDetailsFragment();
         f.setArguments(args);
         return f;
     }
 
     private CarViewModel carViewModel;
+    private boolean deleting;
 
     @Nullable
     @Override
@@ -54,15 +58,38 @@ public class CarDetailsFragment extends Fragment {
         bar.setNavigationOnClickListener(view ->
                 requireActivity().getSupportFragmentManager().popBackStack()
         );
+        long id = getArguments() == null ? 0 : getArguments().getLong(ARG_ID);
         bar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.action_delete) {
-                // TODO : suppression d'une voiture
+            int action = item.getItemId();
+            if (action == R.id.action_edit) {
+                getParentFragmentManager().beginTransaction()
+                        .setReorderingAllowed(true)
+                        .replace(R.id.fragment_container, NewCarFragment.edit(id))
+                        .addToBackStack(null)
+                        .commit();
+                return true;
+            }
+            if (action == R.id.action_delete && !deleting) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.delete_vehicle)
+                        .setMessage(R.string.confirm_delete_vehicle)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.delete_vehicle, (dialog, which) -> {
+                            deleting = true;
+                            carViewModel.delete(id, result -> {
+                                deleting = false;
+                                if (!isAdded() || getView() != v) return;
+                                if (result == CarViewModel.SAVED) {
+                                    getParentFragmentManager().popBackStack();
+                                } else {
+                                    showWriteError(v, result);
+                                }
+                            });
+                        }).show();
                 return true;
             }
             return false;
         });
-
-        String plate = getArguments() != null ? getArguments().getString(ARG_PLATE, "") : "";
 
         TextView tvPlate = v.findViewById(R.id.tvPlate);
         TextView tvBrand = v.findViewById(R.id.tvBrand);
@@ -70,22 +97,38 @@ public class CarDetailsFragment extends Fragment {
         TextView tvOwner = v.findViewById(R.id.tvOwner);
         TextView tvYear  = v.findViewById(R.id.tvYear);
         TextView tvTech  = v.findViewById(R.id.tvTech);
+        RecyclerView rv = v.findViewById(R.id.rvTimeline);
+        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
+        bar.getMenu().setGroupEnabled(R.id.vehicle_actions, false);
+        View addMaintenance = v.findViewById(R.id.btnAddHistory);
+        addMaintenance.setEnabled(false);
+        addMaintenance.setOnClickListener(button -> MaintenanceDialog.show(this, entry ->
+                carViewModel.addMaintenance(id, entry, result -> showWriteError(v, result))));
 
-        tvPlate.setText(plate);
-
-        Car car = carViewModel.findByPlate(plate);
-        if (car != null) {
+        carViewModel.getCar(id).observe(getViewLifecycleOwner(), car -> {
+            bar.getMenu().setGroupEnabled(R.id.vehicle_actions, car != null);
+            addMaintenance.setEnabled(car != null);
+            if (car == null) {
+                if (!deleting) tvPlate.setText(R.string.vehicle_missing);
+                return;
+            }
+            tvPlate.setText(car.getRegistration());
             tvBrand.setText(car.getBrand());
             tvModel.setText(car.getModel());
             tvYear.setText(car.getYear());
-            tvOwner.setText("Propriétaire inconnu"); // à adapter
+            tvOwner.setText(R.string.unknown_owner);
             tvTech.setText(car.getTechnicalControl());
-        }
+            List<HistoryEntry> history = new ArrayList<>(car.getHistory());
+            Collections.reverse(history);
+            rv.setAdapter(new TimelineAdapter(history));
+        });
+    }
 
-        RecyclerView rv = v.findViewById(R.id.rvTimeline);
-        rv.setLayoutManager(new LinearLayoutManager(requireContext()));
-        List<HistoryEntry> history = car != null ? car.getHistory() : null;
-        rv.setAdapter(new TimelineAdapter(history));
+    private void showWriteError(View screen, int result) {
+        if (result != CarViewModel.SAVED && isAdded() && getView() == screen) {
+            Toast.makeText(requireContext(), result == CarViewModel.MISSING
+                    ? R.string.vehicle_missing : R.string.database_write_error, Toast.LENGTH_SHORT).show();
+        }
     }
 
     // --- Adapter de la timeline ---

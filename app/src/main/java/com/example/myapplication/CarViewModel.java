@@ -1,82 +1,89 @@
 package com.example.myapplication;
 
+import android.app.Application;
+import android.database.sqlite.SQLiteException;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.ViewModel;
+import androidx.lifecycle.Transformations;
 
 import com.example.myapplication.data.Car;
+import com.example.myapplication.data.CarDatabase;
 import com.example.myapplication.data.HistoryEntry;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Executor;
+import java.util.function.IntSupplier;
 
-public class CarViewModel extends ViewModel {
+public class CarViewModel extends AndroidViewModel {
+    public static final int SAVED = 1;
+    public static final int DUPLICATE = 0;
+    public static final int MISSING = -1;
+    public static final int ERROR = -2;
 
-    private final MutableLiveData<List<Car>> cars = new MutableLiveData<>(new ArrayList<>());
+    public interface Completion {
+        void accept(int result);
+    }
 
-    public CarViewModel() {
-        // Données de démo
-        List<Car> initial = new ArrayList<>();
+    private static final Executor WRITES = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final CarDatabase.Cars dao;
+    private final LiveData<List<Car>> cars;
 
-        initial.add(new Car(
-                "2-EGS-149",
-                "Audi",
-                "A3 Sportback",
-                "2023",
-                Arrays.asList(
-                        new HistoryEntry("Livraison", "Véhicule neuf", "15 km", "12/04/2023"),
-                        new HistoryEntry("Entretien", "Vidange + filtre", "18 500 km", "18/02/2024")
-                )
-        ));
-
-        initial.add(new Car(
-                "1-ABC-123",
-                "BMW",
-                "X5 xDrive30d",
-                "2020",
-                Arrays.asList(
-                        new HistoryEntry("Livraison", "Véhicule neuf", "20 km", "08/05/2020"),
-                        new HistoryEntry("Grand entretien", "Liquide frein + filtres", "60 500 km", "15/01/2024")
-                )
-        ));
-
-        initial.add(new Car(
-                "9-ZZZ-777",
-                "Renault",
-                "Clio IV TCe 90",
-                "2018",
-                Arrays.asList(
-                        new HistoryEntry("Livraison", "Véhicule neuf", "12 km", "19/02/2018"),
-                        new HistoryEntry("Courroie", "Courroie d'accessoire", "55 700 km", "30/09/2022")
-                )
-        ));
-
-        cars.setValue(initial);
+    public CarViewModel(@NonNull Application application) {
+        super(application);
+        dao = CarDatabase.get(application).cars();
+        cars = Transformations.map(dao.observeAll(), rows -> {
+            List<Car> result = new ArrayList<>();
+            for (CarDatabase.VehicleWithHistory row : rows) result.add(row.toCar());
+            return result;
+        });
     }
 
     public LiveData<List<Car>> getCars() {
         return cars;
     }
 
-    public void addCar(Car car) {
-        List<Car> current = cars.getValue();
-        if (current == null) current = new ArrayList<>();
-        else current = new ArrayList<>(current);
-
-        current.add(car);
-        cars.setValue(current);
+    public LiveData<Car> getCar(long id) {
+        return Transformations.map(dao.observe(id), row -> row == null ? null : row.toCar());
     }
 
-    public Car findByPlate(String plate) {
-        List<Car> current = cars.getValue();
-        if (current == null) return null;
+    public void saveCar(Car car, Completion completion) {
+        CarDatabase.Vehicle vehicle = new CarDatabase.Vehicle();
+        vehicle.id = car.getId();
+        vehicle.registration = car.getRegistration();
+        vehicle.plateKey = vehicle.registration.toUpperCase(Locale.ROOT).replaceAll("[\\s-]+", "");
+        vehicle.brand = car.getBrand();
+        vehicle.model = car.getModel();
+        vehicle.year = car.getYear();
+        write(() -> dao.save(vehicle, car.getHistory()), completion);
+    }
 
-        for (Car c : current) {
-            if (c.getRegistration().equalsIgnoreCase(plate)) {
-                return c;
+    public void addMaintenance(long id, HistoryEntry entry, Completion completion) {
+        write(() -> dao.addMaintenance(id, entry) ? SAVED : MISSING, completion);
+    }
+
+    public void delete(long id, Completion completion) {
+        write(() -> dao.delete(id) == 1 ? SAVED : MISSING, completion);
+    }
+
+    private void write(IntSupplier operation, Completion completion) {
+        WRITES.execute(() -> {
+            int result;
+            try {
+                result = operation.getAsInt();
+            } catch (SQLiteException exception) {
+                android.util.Log.e("CarTrack", "Database write failed", exception);
+                result = ERROR;
             }
-        }
-        return null;
+            int outcome = result;
+            main.post(() -> completion.accept(outcome));
+        });
     }
 }

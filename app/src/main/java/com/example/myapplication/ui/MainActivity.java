@@ -45,6 +45,8 @@ public class MainActivity extends AppCompatActivity {
                 return false;
             }
 
+            getSupportFragmentManager().popBackStack(null,
+                    androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
             getSupportFragmentManager()
                     .beginTransaction()
                     .replace(R.id.fragment_container, f)

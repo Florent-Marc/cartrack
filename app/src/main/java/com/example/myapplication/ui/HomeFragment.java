@@ -95,6 +95,12 @@ public class HomeFragment extends Fragment {
     private void showCars(List<Car> cars) {
         if (listContainer == null) return;
         listContainer.removeAllViews();
+        if (cars.isEmpty()) {
+            TextView empty = new TextView(requireContext());
+            empty.setText(allCars.isEmpty() ? R.string.no_vehicles : R.string.no_matching_vehicle);
+            listContainer.addView(empty);
+            return;
+        }
 
         LayoutInflater inflater = LayoutInflater.from(requireContext());
 
@@ -124,7 +130,7 @@ public class HomeFragment extends Fragment {
 
             // Navigation vers les détails
             card.setOnClickListener(v -> {
-                Fragment f = CarDetailsFragment.newInstance(car.getRegistration());
+                Fragment f = CarDetailsFragment.newInstance(car.getId());
                 requireActivity().getSupportFragmentManager()
                         .beginTransaction()
                         .setReorderingAllowed(true)
