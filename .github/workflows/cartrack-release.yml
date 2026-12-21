@@ -1,0 +1,81 @@
+name: CarTrack release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cartrack-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build the release APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Sign and verify the release APK
+        id: apk
+        env:
+          CARTRACK_KEYSTORE_BASE64: ${{ secrets.CARTRACK_KEYSTORE_BASE64 }}
+          CARTRACK_KEYSTORE_PASSWORD: ${{ secrets.CARTRACK_KEYSTORE_PASSWORD }}
+          CARTRACK_KEY_ALIAS: ${{ secrets.CARTRACK_KEY_ALIAS }}
+          CARTRACK_KEY_PASSWORD: ${{ secrets.CARTRACK_KEY_PASSWORD }}
+        run: |
+          : "${CARTRACK_KEYSTORE_BASE64:?Missing CARTRACK_KEYSTORE_BASE64 secret}"
+          : "${CARTRACK_KEYSTORE_PASSWORD:?Missing CARTRACK_KEYSTORE_PASSWORD secret}"
+          : "${CARTRACK_KEY_ALIAS:?Missing CARTRACK_KEY_ALIAS secret}"
+          : "${CARTRACK_KEY_PASSWORD:?Missing CARTRACK_KEY_PASSWORD secret}"
+
+          release_dir=app/build/outputs/apk/release
+          metadata="$release_dir/output-metadata.json"
+          version="$(jq -er '.elements[0].versionName' "$metadata")"
+          if [[ ! "$version" =~ ^[0-9]{1,9}\.[0-9]{1,9}(\.[0-9]{1,9})?$ ]]; then
+            echo "::error::versionName must be a stable numeric version, such as 1.1.0"
+            exit 1
+          fi
+
+          input="$release_dir/$(jq -er '.elements[0].outputFile' "$metadata")"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          umask 077
+          signing_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$signing_dir"' EXIT
+          printf '%s' "$CARTRACK_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/keystore"
+          aligned="$signing_dir/aligned.apk"
+          signed="$RUNNER_TEMP/CarTrack-v$version.apk"
+
+          "$tools/zipalign" -P 16 -f 4 "$input" "$aligned"
+          "$tools/apksigner" sign --ks "$signing_dir/keystore" --ks-key-alias "$CARTRACK_KEY_ALIAS" \
+            --ks-pass env:CARTRACK_KEYSTORE_PASSWORD --key-pass env:CARTRACK_KEY_PASSWORD \
+            --out "$signed" "$aligned"
+          "$tools/apksigner" verify "$signed"
+          printf 'tag=v%s\nfile=%s\n' "$version" "$signed" >> "$GITHUB_OUTPUT"
+      - name: Create the draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.apk.outputs.tag }}
+          APK: ${{ steps.apk.outputs.file }}
+        run: |
+          existing_tag="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [[ -n "$existing_tag" ]] || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A tag or release already exists for $TAG"
+            exit 1
+          fi
+          gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --draft --title "CarTrack $TAG" --generate-notes
