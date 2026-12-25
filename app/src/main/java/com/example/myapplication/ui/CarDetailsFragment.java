@@ -2,6 +2,7 @@ package com.example.myapplication.ui;
 
 import android.app.AlertDialog;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -144,7 +145,7 @@ public class CarDetailsFragment extends Fragment {
             addPartRow(rows, R.string.vehicle_part_transmission, parts.transmission);
             addPartRow(rows, R.string.vehicle_part_partreferences, parts.partReferences);
         }
-        details.setText(rows.isEmpty() ? getString(R.string.vehicle_parts_empty) : String.join("\n", rows));
+        details.setText(rows.isEmpty() ? getString(R.string.vehicle_parts_empty) : TextUtils.join("\n", rows));
     }
 
     private void addPartRow(List<String> rows, int label, String value) {
