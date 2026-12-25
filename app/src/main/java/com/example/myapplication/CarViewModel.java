@@ -16,7 +16,6 @@ import com.example.myapplication.data.HistoryEntry;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Executor;
 import java.util.function.IntSupplier;
@@ -55,14 +54,7 @@ public class CarViewModel extends AndroidViewModel {
     }
 
     public void saveCar(Car car, Completion completion) {
-        CarDatabase.Vehicle vehicle = new CarDatabase.Vehicle();
-        vehicle.id = car.getId();
-        vehicle.registration = car.getRegistration();
-        vehicle.plateKey = vehicle.registration.toUpperCase(Locale.ROOT).replaceAll("[\\s-]+", "");
-        vehicle.brand = car.getBrand();
-        vehicle.model = car.getModel();
-        vehicle.year = car.getYear();
-        write(() -> dao.save(vehicle, car.getHistory()), completion);
+        write(() -> dao.save(CarDatabase.vehicleFrom(car), car.getHistory()), completion);
     }
 
     public void addMaintenance(long id, HistoryEntry entry, Completion completion) {

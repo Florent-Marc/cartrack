@@ -22,6 +22,7 @@ import androidx.room.Update;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 @Database(entities = {CarDatabase.Vehicle.class, CarDatabase.Maintenance.class},
         version = 1, exportSchema = false)
@@ -37,6 +38,21 @@ public abstract class CarDatabase extends RoomDatabase {
     }
 
     public abstract Cars cars();
+
+    public static Vehicle vehicleFrom(Car car) {
+        Vehicle vehicle = new Vehicle();
+        vehicle.id = car.getId();
+        vehicle.registration = car.getRegistration();
+        vehicle.plateKey = plateKey(car.getRegistration());
+        vehicle.brand = car.getBrand();
+        vehicle.model = car.getModel();
+        vehicle.year = car.getYear();
+        return vehicle;
+    }
+
+    static String plateKey(String registration) {
+        return registration.toUpperCase(Locale.ROOT).replaceAll("[\\s-]+", "");
+    }
 
     @Entity(indices = @Index(value = "plateKey", unique = true))
     public static class Vehicle {
@@ -95,6 +111,10 @@ public abstract class CarDatabase extends RoomDatabase {
         public abstract LiveData<List<VehicleWithHistory>> observeAll();
 
         @Transaction
+        @Query("SELECT * FROM Vehicle ORDER BY id")
+        public abstract List<VehicleWithHistory> snapshot();
+
+        @Transaction
         @Query("SELECT * FROM Vehicle WHERE id = :id")
         public abstract LiveData<VehicleWithHistory> observe(long id);
 
@@ -118,6 +138,15 @@ public abstract class CarDatabase extends RoomDatabase {
             long id = insert(vehicle);
             for (HistoryEntry entry : history) insert(Maintenance.from(id, entry));
             return 1;
+        }
+
+        @Transaction
+        public int importCars(List<Car> cars) {
+            int imported = 0;
+            for (Car car : cars) {
+                if (save(vehicleFrom(car), car.getHistory()) == 1) imported++;
+            }
+            return imported;
         }
 
         @Transaction

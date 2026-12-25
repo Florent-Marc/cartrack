@@ -41,4 +41,17 @@
     <string name="profile_offline_mode">Mode hors ligne</string>
     <string name="profile_local_storage">Tes véhicules et leurs entretiens sont enregistrés sur cet appareil.</string>
     <string name="profile_app_version">CarTrack · Version %1$s</string>
+    <string name="backup_export">Exporter le garage</string>
+    <string name="backup_import">Importer une sauvegarde</string>
+    <string name="backup_choose_file">Choisir un fichier</string>
+    <string name="backup_import_explanation">Les véhicules déjà présents sont conservés. Une plaque déjà présente dans le garage est ignorée avec son historique importé.</string>
+    <string name="backup_export_success">Sauvegarde JSON enregistrée.</string>
+    <string name="backup_export_failed">Impossible de sauvegarder le garage.</string>
+    <string name="backup_invalid">Ce fichier ne correspond pas au format de sauvegarde CarTrack.</string>
+    <string name="backup_import_success">Import terminé. Véhicules ajoutés : %1$d. Plaques ignorées : %2$d.</string>
+    <string name="backup_import_failed">Impossible de lire ou d’importer cette sauvegarde.</string>
+    <string name="backup_working">En cours…</string>
+    <string name="profile_logout">Se déconnecter</string>
+    <string name="profile_logout_explanation">CarTrack se fermera. Tes véhicules resteront sur cet appareil.</string>
+    <string name="profile_logout_confirm">Quitter</string>
 </resources>
