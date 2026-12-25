@@ -152,8 +152,9 @@ public class NewCarFragment extends Fragment {
             Toast.makeText(requireContext(), R.string.complete_vehicle, Toast.LENGTH_SHORT).show();
             return;
         }
-        if (!year.matches("[0-9]{4}") || Integer.parseInt(year) < 1886
-                || Integer.parseInt(year) > Calendar.getInstance().get(Calendar.YEAR) + 1) {
+        boolean unknownImportedYear = carId != 0 && (year.isEmpty() || "/".equals(year) || "-".equals(year));
+        if (!unknownImportedYear && (!year.matches("[0-9]{4}") || Integer.parseInt(year) < 1886
+                || Integer.parseInt(year) > Calendar.getInstance().get(Calendar.YEAR) + 1)) {
             ddYear.setError(getString(R.string.invalid_vehicle_year));
             return;
         }

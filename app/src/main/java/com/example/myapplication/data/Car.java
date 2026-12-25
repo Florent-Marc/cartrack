@@ -14,6 +14,7 @@ public class Car {
     private final String brand;
     private final String model;
     private final String year;
+    private final String owner;
     private final String technicalControl;
     private final List<HistoryEntry> history;
 
@@ -22,12 +23,18 @@ public class Car {
                String model,
                String year,
                List<HistoryEntry> history) {
+        this(id, registration, brand, model, year, null, null, history);
+    }
+
+    public Car(long id, String registration, String brand, String model, String year,
+               String owner, String technicalControl, List<HistoryEntry> history) {
         this.id = id;
         this.registration = registration;
         this.brand = brand;
         this.model = model;
         this.year = year;
-        this.technicalControl = "/";
+        this.owner = owner;
+        this.technicalControl = technicalControl;
         this.history = history != null ? new ArrayList<>(history) : new ArrayList<>();
     }
 
@@ -46,6 +53,8 @@ public class Car {
     public String toString() {
         return brand + " " + model + " (" + year + ")";
     }
+
+    public String getOwner() { return owner; }
 
     public String getTechnicalControl() {
         return technicalControl;

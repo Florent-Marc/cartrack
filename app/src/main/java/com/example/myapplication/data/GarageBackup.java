@@ -3,6 +3,7 @@ package com.example.myapplication.data;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -33,13 +34,16 @@ public final class GarageBackup {
                         .put("description", entry.getSubtitle())
                         .put("kilometers", entry.getKilometers() == null
                                 ? JSONObject.NULL : entry.getKilometers())
-                        .put("date", entry.getDateKey()));
+                        .put("date", entry.getDateKey())
+                        .put("originalDate", entry.getOriginalDate()));
             }
             vehicles.put(new JSONObject()
                     .put("registration", car.getRegistration())
                     .put("brand", car.getBrand())
                     .put("model", car.getModel())
                     .put("year", car.getYear())
+                    .put("owner", car.getOwner())
+                    .put("technicalControl", car.getTechnicalControl())
                     .put("history", history));
         }
         byte[] file = new JSONObject().put("format", FORMAT).put("version", VERSION)
@@ -56,13 +60,21 @@ public final class GarageBackup {
             if (buffer.size() + count > MAX_BYTES) throw new JSONException("Backup too large");
             buffer.write(chunk, 0, count);
         }
-        JSONObject backup = new JSONObject(new String(buffer.toByteArray(), StandardCharsets.UTF_8));
+        JSONTokener reader = new JSONTokener(new String(buffer.toByteArray(), StandardCharsets.UTF_8));
+        Object root = reader.nextValue();
+        if (reader.nextClean() != 0) throw new JSONException("Unexpected content after backup");
+        if (root instanceof JSONArray) return readVehicles((JSONArray) root, true);
+        if (!(root instanceof JSONObject)) throw new JSONException("Unrecognized backup format");
+
+        JSONObject backup = (JSONObject) root;
         if (!FORMAT.equals(backup.opt("format")) || !Integer.valueOf(VERSION).equals(backup.opt("version"))) {
             throw new JSONException("Unrecognized backup format");
         }
+        return readVehicles(backup.getJSONArray("vehicles"), false);
+    }
 
+    private static List<Car> readVehicles(JSONArray vehicles, boolean legacy) throws JSONException {
         List<Car> cars = new ArrayList<>();
-        JSONArray vehicles = backup.getJSONArray("vehicles");
         for (int i = 0; i < vehicles.length(); i++) {
             JSONObject car = vehicles.getJSONObject(i);
             String plate = readText(car, "registration", false);
@@ -71,23 +83,60 @@ public final class GarageBackup {
             List<HistoryEntry> history = new ArrayList<>();
             for (int j = 0; j < entries.length(); j++) {
                 JSONObject entry = entries.getJSONObject(j);
-                Object rawKm = entry.get("kilometers");
-                Long km = rawKm == JSONObject.NULL ? null : readInteger(rawKm);
-                long date = readInteger(entry.get("date"));
-                if (km != null && km < 0 || !isValidDate(date)) {
-                    throw new JSONException("Invalid maintenance data");
-                }
-                history.add(new HistoryEntry(readText(entry, "title", false),
-                        readText(entry, "description", true), km, (int) date));
+                history.add(legacy ? readLegacyEntry(entry) : readEntry(entry));
             }
-            String year = readText(car, "year", false);
-            if (!year.matches("[0-9]{4}") || Integer.parseInt(year) < 1886) {
+            String year = readText(car, "year", true);
+            boolean unknownYear = year.isEmpty() || "/".equals(year) || "-".equals(year);
+            if (!unknownYear && (!year.matches("[0-9]{4}") || Integer.parseInt(year) < 1886)) {
                 throw new JSONException("Invalid vehicle year");
             }
             cars.add(new Car(0, plate, readText(car, "brand", false),
-                    readText(car, "model", false), year, history));
+                    readText(car, "model", false), year, optionalText(car, "owner"),
+                    optionalText(car, "technicalControl"), history));
         }
         return cars;
+    }
+
+    private static HistoryEntry readEntry(JSONObject entry) throws JSONException {
+        Object rawKm = entry.get("kilometers");
+        Long km = rawKm == JSONObject.NULL ? null : readInteger(rawKm);
+        long date = readInteger(entry.get("date"));
+        String originalDate = optionalText(entry, "originalDate");
+        if ((km != null && km < 0) || (date != 0 && !isValidDate(date))
+                || (date == 0 && originalDate == null)) {
+            throw new JSONException("Invalid maintenance data");
+        }
+        return new HistoryEntry(readText(entry, "title", false),
+                readText(entry, "description", true), km, (int) date, originalDate);
+    }
+
+    private static HistoryEntry readLegacyEntry(JSONObject entry) throws JSONException {
+        String mileage = readText(entry, "km", true)
+                .replaceAll("(?i)km\\s*$", "").replaceAll("[\\s\\u00a0\\u202f]+", "");
+        Long km = null;
+        if (!mileage.isEmpty() && !"/".equals(mileage) && !"-".equals(mileage)) {
+            try {
+                km = Long.valueOf(mileage);
+            } catch (NumberFormatException exception) {
+                throw new JSONException("Invalid legacy mileage");
+            }
+            if (km < 0) throw new JSONException("Invalid legacy mileage");
+        }
+
+        String date = readText(entry, "date", true);
+        int dateKey = 0;
+        if (date.matches("[0-9]{2}/[0-9]{2}/[0-9]{4}")) {
+            int candidate = Integer.parseInt(date.substring(6, 10)) * 10000
+                    + Integer.parseInt(date.substring(3, 5)) * 100
+                    + Integer.parseInt(date.substring(0, 2));
+            if (isValidDate(candidate)) dateKey = candidate;
+        }
+        return new HistoryEntry(readText(entry, "title", false),
+                readText(entry, "subtitle", true), km, dateKey, dateKey == 0 ? date : null);
+    }
+
+    private static String optionalText(JSONObject row, String name) throws JSONException {
+        return row.isNull(name) ? null : readText(row, name, true);
     }
 
     private static String readText(JSONObject row, String name, boolean allowEmpty) throws JSONException {

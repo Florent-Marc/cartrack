@@ -116,8 +116,14 @@ public class CarDetailsFragment extends Fragment {
             tvBrand.setText(car.getBrand());
             tvModel.setText(car.getModel());
             tvYear.setText(car.getYear());
-            tvOwner.setText(R.string.unknown_owner);
-            tvTech.setText(car.getTechnicalControl());
+            String owner = car.getOwner();
+            if (owner == null || owner.trim().isEmpty() || "/".equals(owner.trim())
+                    || "-".equals(owner.trim())) {
+                tvOwner.setText(R.string.unknown_owner);
+            } else {
+                tvOwner.setText(owner);
+            }
+            tvTech.setText(car.getTechnicalControl() == null ? "/" : car.getTechnicalControl());
             List<HistoryEntry> history = new ArrayList<>(car.getHistory());
             Collections.reverse(history);
             rv.setAdapter(new TimelineAdapter(history));
