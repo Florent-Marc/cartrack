@@ -117,6 +117,23 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:accessibilityHeading="true"
+                android:text="@string/vehicle_parts_title"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="#EAF0F7" />
+
+            <TextView
+                android:id="@+id/vehiclePartsDetails"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="#BAC5D3"
+                android:textIsSelectable="true" />
+
             <!-- Header History -->
             <LinearLayout
                 android:layout_width="match_parent"

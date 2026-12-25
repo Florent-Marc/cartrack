@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.CarViewModel;
 import com.example.myapplication.R;
 import com.example.myapplication.data.HistoryEntry;
+import com.example.myapplication.data.VehicleParts;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.ArrayList;
@@ -97,6 +98,7 @@ public class CarDetailsFragment extends Fragment {
         TextView tvOwner = v.findViewById(R.id.tvOwner);
         TextView tvYear  = v.findViewById(R.id.tvYear);
         TextView tvTech  = v.findViewById(R.id.tvTech);
+        TextView partsDetails = v.findViewById(R.id.vehiclePartsDetails);
         RecyclerView rv = v.findViewById(R.id.rvTimeline);
         rv.setLayoutManager(new LinearLayoutManager(requireContext()));
         bar.getMenu().setGroupEnabled(R.id.vehicle_actions, false);
@@ -124,10 +126,31 @@ public class CarDetailsFragment extends Fragment {
                 tvOwner.setText(owner);
             }
             tvTech.setText(car.getTechnicalControl() == null ? "/" : car.getTechnicalControl());
+            showParts(partsDetails, car.getParts());
             List<HistoryEntry> history = new ArrayList<>(car.getHistory());
             Collections.reverse(history);
             rv.setAdapter(new TimelineAdapter(history));
         });
+    }
+
+    private void showParts(TextView details, VehicleParts parts) {
+        List<String> rows = new ArrayList<>();
+        if (parts != null) {
+            addPartRow(rows, R.string.vehicle_part_vin, parts.vin);
+            addPartRow(rows, R.string.vehicle_part_trim, parts.trim);
+            addPartRow(rows, R.string.vehicle_part_engine, parts.engine);
+            addPartRow(rows, R.string.vehicle_part_enginecode, parts.engineCode);
+            addPartRow(rows, R.string.vehicle_part_fuel, parts.fuel);
+            addPartRow(rows, R.string.vehicle_part_transmission, parts.transmission);
+            addPartRow(rows, R.string.vehicle_part_partreferences, parts.partReferences);
+        }
+        details.setText(rows.isEmpty() ? getString(R.string.vehicle_parts_empty) : String.join("\n", rows));
+    }
+
+    private void addPartRow(List<String> rows, int label, String value) {
+        if (value != null && !value.isEmpty()) {
+            rows.add(getString(R.string.vehicle_part_value, getString(label), value));
+        }
     }
 
     private void showWriteError(View screen, int result) {

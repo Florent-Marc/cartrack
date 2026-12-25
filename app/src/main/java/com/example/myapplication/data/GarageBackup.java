@@ -37,14 +37,26 @@ public final class GarageBackup {
                         .put("date", entry.getDateKey())
                         .put("originalDate", entry.getOriginalDate()));
             }
-            vehicles.put(new JSONObject()
+            JSONObject vehicle = new JSONObject()
                     .put("registration", car.getRegistration())
                     .put("brand", car.getBrand())
                     .put("model", car.getModel())
                     .put("year", car.getYear())
                     .put("owner", car.getOwner())
                     .put("technicalControl", car.getTechnicalControl())
-                    .put("history", history));
+                    .put("history", history);
+            VehicleParts parts = car.getParts();
+            if (parts != null) {
+                vehicle.put("parts", new JSONObject()
+                        .put("vin", parts.vin)
+                        .put("trim", parts.trim)
+                        .put("engine", parts.engine)
+                        .put("engineCode", parts.engineCode)
+                        .put("fuel", parts.fuel)
+                        .put("transmission", parts.transmission)
+                        .put("partReferences", parts.partReferences));
+            }
+            vehicles.put(vehicle);
         }
         byte[] file = new JSONObject().put("format", FORMAT).put("version", VERSION)
                 .put("vehicles", vehicles).toString(2).getBytes(StandardCharsets.UTF_8);
@@ -92,9 +104,21 @@ public final class GarageBackup {
             }
             cars.add(new Car(0, plate, readText(car, "brand", false),
                     readText(car, "model", false), year, optionalText(car, "owner"),
-                    optionalText(car, "technicalControl"), history));
+                    optionalText(car, "technicalControl"), history, readParts(car)));
         }
         return cars;
+    }
+
+    private static VehicleParts readParts(JSONObject car) throws JSONException {
+        if (car.isNull("parts")) return null;
+        JSONObject parts = car.getJSONObject("parts");
+        return new VehicleParts(optionalText(parts, "vin"),
+                optionalText(parts, "trim"),
+                optionalText(parts, "engine"),
+                optionalText(parts, "engineCode"),
+                optionalText(parts, "fuel"),
+                optionalText(parts, "transmission"),
+                optionalText(parts, "partReferences"));
     }
 
     private static HistoryEntry readEntry(JSONObject entry) throws JSONException {

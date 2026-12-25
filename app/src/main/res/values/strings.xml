@@ -54,4 +54,25 @@
     <string name="profile_logout">Se déconnecter</string>
     <string name="profile_logout_explanation">CarTrack se fermera. Tes véhicules resteront sur cet appareil.</string>
     <string name="profile_logout_confirm">Quitter</string>
+    <string name="vehicle_registration">Immatriculation</string>
+    <string name="vehicle_brand">Marque</string>
+    <string name="vehicle_model">Modèle</string>
+    <string name="vehicle_year">Année du véhicule</string>
+    <string name="vehicle_parts_title">Informations pour les pièces</string>
+    <string name="vehicle_parts_empty">Utilise Modifier pour renseigner le VIN, le code moteur et les autres références.</string>
+    <string name="vehicle_part_value">%1$s : %2$s</string>
+    <string name="vehicle_part_vin">VIN</string>
+    <string name="vehicle_part_vin_hint">VIN / numéro de châssis</string>
+    <string name="vehicle_part_trim">Finition</string>
+    <string name="vehicle_part_trim_hint">Finition / version</string>
+    <string name="vehicle_part_engine">Motorisation</string>
+    <string name="vehicle_part_engine_hint">Motorisation (ex. 1.6 TDI 85 kW)</string>
+    <string name="vehicle_part_enginecode">Code moteur</string>
+    <string name="vehicle_part_enginecode_hint">Code moteur</string>
+    <string name="vehicle_part_fuel">Carburant</string>
+    <string name="vehicle_part_fuel_hint">Carburant</string>
+    <string name="vehicle_part_transmission">Boîte de vitesses</string>
+    <string name="vehicle_part_transmission_hint">Boîte de vitesses</string>
+    <string name="vehicle_part_partreferences">Références OEM et notes</string>
+    <string name="vehicle_part_partreferences_hint">Références constructeur (OEM) ou notes</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.room.Relation;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.Transaction;
+import androidx.room.Update;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
@@ -26,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Database(entities = {CarDatabase.Vehicle.class, CarDatabase.Maintenance.class},
-        version = 2, exportSchema = false)
+        version = 3, exportSchema = false)
 public abstract class CarDatabase extends RoomDatabase {
     private static CarDatabase instance;
     private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -38,11 +39,24 @@ public abstract class CarDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_vin TEXT");
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_trim TEXT");
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_engine TEXT");
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_engineCode TEXT");
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_fuel TEXT");
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_transmission TEXT");
+            database.execSQL("ALTER TABLE Vehicle ADD COLUMN parts_partReferences TEXT");
+        }
+    };
+
     public static synchronized CarDatabase get(Context context) {
         if (instance == null) {
             instance = Room.databaseBuilder(context.getApplicationContext(),
                     CarDatabase.class, "cartrack.db")
-                    .addMigrations(MIGRATION_1_2).build();
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build();
         }
         return instance;
     }
@@ -59,6 +73,7 @@ public abstract class CarDatabase extends RoomDatabase {
         vehicle.year = car.getYear();
         vehicle.owner = car.getOwner();
         vehicle.technicalControl = car.getTechnicalControl();
+        vehicle.parts = car.getParts();
         return vehicle;
     }
 
@@ -76,6 +91,7 @@ public abstract class CarDatabase extends RoomDatabase {
         public String year;
         public String owner;
         public String technicalControl;
+        @Embedded(prefix = "parts_") public VehicleParts parts;
     }
 
     @Entity(foreignKeys = @ForeignKey(entity = Vehicle.class, parentColumns = "id",
@@ -116,7 +132,30 @@ public abstract class CarDatabase extends RoomDatabase {
                 entries.add(new HistoryEntry(row.title, row.description, row.kilometers, row.date, row.originalDate));
             }
             return new Car(vehicle.id, vehicle.registration, vehicle.brand, vehicle.model,
-                    vehicle.year, vehicle.owner, vehicle.technicalControl, entries);
+                    vehicle.year, vehicle.owner, vehicle.technicalControl, entries, vehicle.parts);
+        }
+    }
+
+    public static class VehicleEdits {
+        public long id;
+        @NonNull public String plateKey = "";
+        public String registration;
+        public String brand;
+        public String model;
+        public String year;
+        @Embedded(prefix = "parts_") public VehicleParts parts;
+
+        public VehicleEdits() {}
+
+        @androidx.room.Ignore
+        VehicleEdits(Vehicle vehicle) {
+            id = vehicle.id;
+            plateKey = vehicle.plateKey;
+            registration = vehicle.registration;
+            brand = vehicle.brand;
+            model = vehicle.model;
+            year = vehicle.year;
+            parts = vehicle.parts;
         }
     }
 
@@ -138,9 +177,8 @@ public abstract class CarDatabase extends RoomDatabase {
         abstract boolean hasPlate(String key, long id);
 
         @Insert abstract long insert(Vehicle vehicle);
-        @Query("UPDATE Vehicle SET registration = :registration, plateKey = :plateKey, brand = :brand, "
-                + "model = :model, year = :year WHERE id = :id")
-        abstract int update(long id, String registration, String plateKey, String brand, String model, String year);
+        @Update(entity = Vehicle.class)
+        abstract int update(VehicleEdits edits);
         @Insert abstract void insert(Maintenance entry);
 
         @Query("SELECT EXISTS(SELECT 1 FROM Vehicle WHERE id = :id)")
@@ -153,8 +191,7 @@ public abstract class CarDatabase extends RoomDatabase {
         public int save(Vehicle vehicle, List<HistoryEntry> history) {
             if (hasPlate(vehicle.plateKey, vehicle.id)) return 0;
             if (vehicle.id != 0) {
-                return update(vehicle.id, vehicle.registration, vehicle.plateKey, vehicle.brand,
-                        vehicle.model, vehicle.year) == 1 ? 1 : -1;
+                return update(new VehicleEdits(vehicle)) == 1 ? 1 : -1;
             }
             long id = insert(vehicle);
             for (HistoryEntry entry : history) insert(Maintenance.from(id, entry));

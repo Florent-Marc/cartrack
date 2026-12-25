@@ -20,6 +20,7 @@ import com.example.myapplication.CarViewModel;
 import com.example.myapplication.R;
 import com.example.myapplication.data.Car;
 import com.example.myapplication.data.HistoryEntry;
+import com.example.myapplication.data.VehicleParts;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -80,7 +81,7 @@ public class NewCarFragment extends Fragment {
         topAppBar.setNavigationOnClickListener(ignored -> closeForm());
         topAppBar.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == R.id.action_create) {
-                createCar(etRegistration, ddBrand, etModel, ddYear);
+                createCar(v, etRegistration, ddBrand, etModel, ddYear);
                 return true;
             }
             return false;
@@ -109,6 +110,16 @@ public class NewCarFragment extends Fragment {
                     etModel.setText(car.getModel());
                     ddBrand.setText(car.getBrand(), false);
                     ddYear.setText(car.getYear(), false);
+                    VehicleParts parts = car.getParts();
+                    if (parts != null) {
+                        ((EditText) v.findViewById(R.id.etVin)).setText(parts.vin);
+                        ((EditText) v.findViewById(R.id.etTrim)).setText(parts.trim);
+                        ((EditText) v.findViewById(R.id.etEngine)).setText(parts.engine);
+                        ((EditText) v.findViewById(R.id.etEngineCode)).setText(parts.engineCode);
+                        ((EditText) v.findViewById(R.id.etFuel)).setText(parts.fuel);
+                        ((EditText) v.findViewById(R.id.etTransmission)).setText(parts.transmission);
+                        ((EditText) v.findViewById(R.id.etPartReferences)).setText(parts.partReferences);
+                    }
                 }
                 loaded = true;
             });
@@ -132,7 +143,7 @@ public class NewCarFragment extends Fragment {
         ));
     }
 
-    private void createCar(TextInputEditText etRegistration,
+    private void createCar(View form, TextInputEditText etRegistration,
                            MaterialAutoCompleteTextView ddBrand,
                            TextInputEditText etModel,
                            MaterialAutoCompleteTextView ddYear) {
@@ -161,7 +172,15 @@ public class NewCarFragment extends Fragment {
 
         View screen = getView();
         saving = true;
-        carViewModel.saveCar(new Car(carId, plate, brand, model, year, historyEntries), result -> {
+        VehicleParts parts = new VehicleParts(
+                optionalText(form.findViewById(R.id.etVin)),
+                optionalText(form.findViewById(R.id.etTrim)),
+                optionalText(form.findViewById(R.id.etEngine)),
+                optionalText(form.findViewById(R.id.etEngineCode)),
+                optionalText(form.findViewById(R.id.etFuel)),
+                optionalText(form.findViewById(R.id.etTransmission)),
+                optionalText(form.findViewById(R.id.etPartReferences)));
+        carViewModel.saveCar(new Car(carId, plate, brand, model, year, null, null, historyEntries, parts), result -> {
             saving = false;
             if (getView() != screen || !isAdded()) return;
             if (result == CarViewModel.DUPLICATE) {
@@ -184,6 +203,11 @@ public class NewCarFragment extends Fragment {
         } else {
             getParentFragmentManager().popBackStack();
         }
+    }
+
+    private String optionalText(EditText field) {
+        String value = safeText(field);
+        return value.isEmpty() ? null : value;
     }
 
     private String safeText(EditText et) {
