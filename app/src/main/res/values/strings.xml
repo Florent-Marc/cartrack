@@ -75,4 +75,13 @@
     <string name="vehicle_part_transmission_hint">Boîte de vitesses</string>
     <string name="vehicle_part_partreferences">Références OEM et notes</string>
     <string name="vehicle_part_partreferences_hint">Références constructeur (OEM) ou notes</string>
+    <string name="search_screen_title">Trouver un véhicule</string>
+    <string name="search_garage_heading">Ton garage</string>
+    <string name="vehicle_search_hint">Plaque, modèle ou VIN</string>
+    <string name="vehicle_search_clear">Effacer la recherche</string>
+    <string name="vehicle_card_name">%1$s %2$s</string>
+    <plurals name="vehicle_search_results">
+        <item quantity="one">%d véhicule trouvé</item>
+        <item quantity="other">%d véhicules trouvés</item>
+    </plurals>
 </resources>

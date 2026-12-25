@@ -61,7 +61,7 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginTop="8dp"
-        android:text="@string/find_your_car"
+        android:text="@string/search_screen_title"
         android:textColor="#EAF0F7"
         android:textSize="28sp"
         android:textStyle="bold"
@@ -78,9 +78,11 @@
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginTop="16dp"
-        android:hint="@string/model_or_registration"
+        android:hint="@string/vehicle_search_hint"
         app:boxBackgroundColor="#171B22"
-        app:hintAnimationEnabled="false"
+        app:endIconMode="clear_text"
+        app:endIconTint="#BAC5D3"
+        app:endIconContentDescription="@string/vehicle_search_clear"
         app:startIconDrawable="@drawable/ic_search"
         app:startIconTint="#7C8798"
         app:layout_constraintTop_toBottomOf="@id/tvTitle"
@@ -92,45 +94,27 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:singleLine="true"
+            android:inputType="text"
             android:imeOptions="actionSearch"
             android:textColor="#EAF0F7"
             android:textColorHint="#7C8798"/>
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Header -->
-    <LinearLayout
-        android:id="@+id/headerHistory"
+    <TextView
+        android:id="@+id/searchResultsHeading"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="24dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:accessibilityHeading="true"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/search_garage_heading"
+        android:textColor="#EAF0F7"
+        android:textSize="18sp"
+        android:textStyle="bold"
         app:layout_constraintTop_toBottomOf="@id/tilSearch"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/car_history"
-            android:textColor="#EAF0F7"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <ImageButton
-            android:id="@+id/btnFilter"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:padding="4dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_filter"
-            app:tint="#EAF0F7" />
-
-
-    </LinearLayout>
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <!-- Liste simple -->
     <androidx.core.widget.NestedScrollView
@@ -140,7 +124,7 @@
         android:fillViewport="true"
         android:clipToPadding="false"
         android:paddingBottom="80dp"
-    app:layout_constraintTop_toBottomOf="@id/headerHistory"
+    app:layout_constraintTop_toBottomOf="@id/searchResultsHeading"
     app:layout_constraintStart_toStartOf="parent"
     app:layout_constraintEnd_toEndOf="parent"
     app:layout_constraintBottom_toBottomOf="parent">

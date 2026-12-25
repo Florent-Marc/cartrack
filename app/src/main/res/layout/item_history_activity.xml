@@ -38,7 +38,6 @@
                 android:id="@+id/tvPlate"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2-EGS-149"
                 android:textColor="#EAF0F7"
                 android:textStyle="bold"
                 android:textSize="16sp" />
@@ -49,14 +48,14 @@
                 android:layout_marginStart="8dp"
                 android:background="@drawable/dot_small" />
 
-            <!-- ID: tvDate -->
+            <!-- Marque, modèle et année -->
             <TextView
-                android:id="@+id/tvDate"
+                android:id="@+id/tvVehicleSummary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:textColor="#7C8798"
+                android:textColor="#BAC5D3"
                 android:textSize="13sp" />
 
         </LinearLayout>

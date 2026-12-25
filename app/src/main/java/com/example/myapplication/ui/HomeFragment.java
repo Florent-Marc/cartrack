@@ -8,6 +8,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -29,7 +30,7 @@ public class HomeFragment extends Fragment {
 
     private TextInputEditText etSearch;
     private LinearLayout listContainer;
-    private CarViewModel carViewModel;
+    private TextView resultsHeading;
 
     private final List<Car> allCars = new ArrayList<>();
 
@@ -49,7 +50,8 @@ public class HomeFragment extends Fragment {
         etSearch = view.findViewById(R.id.etSearch);
         listContainer = view.findViewById(R.id.listContainer);
 
-        carViewModel = new ViewModelProvider(requireActivity()).get(CarViewModel.class);
+        resultsHeading = view.findViewById(R.id.searchResultsHeading);
+        CarViewModel carViewModel = new ViewModelProvider(requireActivity()).get(CarViewModel.class);
 
         // Observe la liste de voitures depuis le ViewModel
         carViewModel.getCars().observe(getViewLifecycleOwner(), cars -> {
@@ -65,31 +67,31 @@ public class HomeFragment extends Fragment {
             @Override public void afterTextChanged(Editable s) { applyFilter(); }
         });
 
-        view.setOnTouchListener((v, event) -> {
+        etSearch.setOnEditorActionListener((field, actionId, event) -> {
+            if (actionId != EditorInfo.IME_ACTION_SEARCH) return false;
             hideKeyboard();
-            etSearch.clearFocus();
-            return false; // important : laisse les autres interactions fonctionner
+            return true;
         });
+    }
 
+    @Override
+    public void onDestroyView() {
+        etSearch = null;
+        listContainer = null;
+        resultsHeading = null;
+        super.onDestroyView();
     }
 
     private void applyFilter() {
-        String q = etSearch.getText() != null ? etSearch.getText().toString().trim().toLowerCase() : "";
-        List<Car> filtered = new ArrayList<>();
-
-        if (q.isEmpty()) {
-            filtered.addAll(allCars);
+        String query = etSearch.getText() == null ? "" : etSearch.getText().toString();
+        List<Car> matches = VehicleSearch.filter(allCars, query);
+        if (query.trim().isEmpty()) {
+            resultsHeading.setText(R.string.search_garage_heading);
         } else {
-            for (Car c : allCars) {
-                if (c.getRegistration().toLowerCase().contains(q)
-                        || c.getBrand().toLowerCase().contains(q)
-                        || c.getModel().toLowerCase().contains(q)) {
-                    filtered.add(c);
-                }
-            }
+            int count = matches.size();
+            resultsHeading.setText(getResources().getQuantityString(R.plurals.vehicle_search_results, count, count));
         }
-
-        showCars(filtered);
+        showCars(matches);
     }
 
     private void showCars(List<Car> cars) {
@@ -98,6 +100,7 @@ public class HomeFragment extends Fragment {
         if (cars.isEmpty()) {
             TextView empty = new TextView(requireContext());
             empty.setText(allCars.isEmpty() ? R.string.no_vehicles : R.string.no_matching_vehicle);
+            empty.setTextColor(resultsHeading.getCurrentTextColor());
             listContainer.addView(empty);
             return;
         }
@@ -114,7 +117,10 @@ public class HomeFragment extends Fragment {
             View historyContainer = card.findViewById(R.id.layoutHistoryContainer);
 
             tvPlate.setText(car.getRegistration());
-
+            TextView summary = card.findViewById(R.id.tvVehicleSummary);
+            String year = car.getYear();
+            summary.setText(year != null && year.matches("[0-9]{4}") ? car.toString()
+                    : getString(R.string.vehicle_card_name, car.getBrand(), car.getModel()));
 
             // Dernière entrée d'historique si dispo
             List<HistoryEntry> history = car.getHistory();
@@ -130,6 +136,7 @@ public class HomeFragment extends Fragment {
 
             // Navigation vers les détails
             card.setOnClickListener(v -> {
+                hideKeyboard();
                 Fragment f = CarDetailsFragment.newInstance(car.getId());
                 requireActivity().getSupportFragmentManager()
                         .beginTransaction()
