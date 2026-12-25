@@ -37,4 +37,8 @@
     <string name="update_later">Plus tard</string>
     <string name="update_open_release">Voir le téléchargement</string>
     <string name="update_no_browser">Aucun navigateur disponible.</string>
+    <string name="profile_title">Profil</string>
+    <string name="profile_offline_mode">Mode hors ligne</string>
+    <string name="profile_local_storage">Tes véhicules et leurs entretiens sont enregistrés sur cet appareil.</string>
+    <string name="profile_app_version">CarTrack · Version %1$s</string>
 </resources>
