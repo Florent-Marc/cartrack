@@ -1,0 +1,37 @@
+name: Publish CarTrack test APK
+
+on:
+  push:
+    branches:
+      - automation/cartrack-search-apk
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: '51773461737'
+      BUILD_COMMIT: 'd918719dc2bc8685e0e91725fc57065446a99513'
+      RELEASE_TAG: 'test-d918719'
+    steps:
+      - name: Download the tested APK and publish a prerelease
+        run: |
+          build="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")"
+          jq -e --arg sha "$BUILD_COMMIT" \
+            '.head_sha == $sha and .head_branch == "master" and .conclusion == "success"' \
+            <<< "$build" > /dev/null
+
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name cartrack-debug --dir "$RUNNER_TEMP/cartrack"
+          apk="$RUNNER_TEMP/cartrack/CarTrack-test.apk"
+          mv "$RUNNER_TEMP/cartrack/app-debug.apk" "$apk"
+          test -s "$apk"
+          gh release create "$RELEASE_TAG" "$apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$BUILD_COMMIT" --prerelease --latest=false \
+            --title "CarTrack · Recherche du garage" \
+            --notes "Recherche par plaque, marque, modèle, année, VIN et code moteur. APK de débogage pour les essais."
